@@ -1,7 +1,7 @@
-import { ActionIcon, Fieldset, FileButton, FileInput, Group, Menu, Modal, Stack, TextInput } from '@mantine/core'
+import { ActionIcon, FileButton, FileInput, Group, Menu, Stack, TextInput } from '@mantine/core'
 import './App.css'
 import { DotsThreeIcon, PencilIcon, PlusIcon, QueueIcon, TrashIcon } from '@phosphor-icons/react'
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import { modals } from '@mantine/modals'
 
 function Song({ title, artist }: { title: string, artist: string }) {
