@@ -36,8 +36,16 @@ function App() {
 
   return (
     <>
-      <FileButton onChange={payload => {
-        if (payload !== null) {
+      <FileButton onChange={async payload => {
+        if (!await navigator.storage.persist()) {
+          modals.open({
+            children: "Permission to use persistent storage was not granted."
+          })
+        } else if (payload === null) {
+          modals.open({
+            children: "There is no payload."
+          })
+        } else {
           modals.openConfirmModal({
             children: <>
               <FileInput label="Artwork" />
@@ -49,15 +57,7 @@ function App() {
           })
         }
       }} resetRef={resetRef}>
-        {({ onClick }) => (<ActionIcon onClick={async () => {
-          if (await navigator.storage.persist()) {
-            onClick();
-          } else {
-          modals.open({
-            children: "Permission to use persistent storage was not granted.",
-          })
-        }
-        }}>
+        {props => (<ActionIcon {...props}>
           <PlusIcon />
         </ActionIcon>)}
       </FileButton>
