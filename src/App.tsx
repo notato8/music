@@ -44,17 +44,17 @@ function App() {
               <TextInput label="Title" defaultValue={payload.name} />
               <TextInput label="Artist" />
             </>,
-            onClose: resetRef.current(),
+            onClose: resetRef.current,
             labels: { cancel: "Cancel", confirm: "Confirm" }
           })
         }
       }} resetRef={resetRef}>
         {({ onClick }) => (<ActionIcon onClick={async () => {
-          if (await navigator.storage.persisted() || await navigator.storage.persist()) {
+          if (await navigator.storage.persist()) {
             onClick();
           } else {
-          modals.openConfirmModal({
-            children: "Uh oh!",
+          modals.open({
+            children: "Permission to use persistent storage was not granted.",
           })
         }
         }}>
