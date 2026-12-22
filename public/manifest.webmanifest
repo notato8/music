@@ -1,7 +1,10 @@
 {
   "name": "Music",
   "short_name": "Music",
-  "start_url": "./",
-  "scope": "./",
-  "display": "standalone"
+  "start_url": "/music/",
+  "scope": "/music/",
+  "display": "standalone",
+  "icons": [
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
 }

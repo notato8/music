@@ -7,6 +7,10 @@ import App from './App.tsx'
 import '@mantine/core/styles.css';
 import { ModalsProvider } from '@mantine/modals';
 
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js');
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <MantineProvider>
