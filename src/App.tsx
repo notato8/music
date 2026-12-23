@@ -114,21 +114,26 @@ function App() {
     }
   }
 
+  function setTrackData(track: Track | null) {
+    navigator.mediaSession.metadata =
+      track === null
+        ? null
+        : new MediaMetadata({
+            title: track.title,
+            artist: track.artist,
+            artwork: track.artwork
+              ? [{ src: URL.createObjectURL(track.artwork) }]
+              : undefined,
+          });
+
+    setCurrentTrack(track);
+  }
+
   function setTrack(track: Track | null) {
     if (audioRef.current) {
-      navigator.mediaSession.metadata =
-        track === null
-          ? null
-          : new MediaMetadata({
-              title: track.title,
-              artist: track.artist,
-              artwork: track.artwork
-                ? [{ src: URL.createObjectURL(track.artwork) }]
-                : undefined,
-            });
-
-      audioRef.current.src = track === null ? "" : URL.createObjectURL(track.file);
-      setCurrentTrack(track);
+      setTrackData(track);
+      audioRef.current.src =
+        track === null ? "" : URL.createObjectURL(track.file);
     }
   }
 
@@ -183,56 +188,50 @@ function App() {
         <FileButton
           accept=".ogg"
           onChange={(file) => {
-            if (file === null) {
-              modals.open({
-                children: "There is no payload.",
-              });
-            } else {
-              form.setValues({
-                artwork: null,
-                title: file.name.replace(/\.[^\.]*$/, ""),
-                artist: "",
-              });
+            form.setValues({
+              artwork: null,
+              title: file!.name.replace(/\.[^\.]*$/, ""),
+              artist: "",
+            });
 
-              modals.openConfirmModal({
-                children: (
-                  <Stack gap="md">
-                    <FileInput
-                      clearable
-                      accept="image/*"
-                      label="Artwork"
-                      {...form.getInputProps("artwork")}
-                    />
-                    <TextInput
-                      label="Title"
-                      withAsterisk
-                      {...form.getInputProps("title")}
-                    />
-                    <TextInput
-                      label="Artist"
-                      withAsterisk
-                      {...form.getInputProps("artist")}
-                    />
-                  </Stack>
-                ),
-                closeOnConfirm: false,
-                onConfirm: form.onSubmit((values) => {
-                  db.tracks.add({ ...values, file });
-                  modals.closeAll();
-                }),
-                onClose: () => {
-                  resetRef.current();
-                  form.reset();
-                },
-                labels: { cancel: "Cancel", confirm: "Confirm" },
-              });
-            }
+            modals.openConfirmModal({
+              children: (
+                <Stack gap="md">
+                  <FileInput
+                    clearable
+                    accept="image/*"
+                    label="Artwork"
+                    {...form.getInputProps("artwork")}
+                  />
+                  <TextInput
+                    label="Title"
+                    withAsterisk
+                    {...form.getInputProps("title")}
+                  />
+                  <TextInput
+                    label="Artist"
+                    withAsterisk
+                    {...form.getInputProps("artist")}
+                  />
+                </Stack>
+              ),
+              closeOnConfirm: false,
+              onConfirm: form.onSubmit((values) => {
+                db.tracks.add({ ...values, file: file! });
+                modals.closeAll();
+              }),
+              onClose: () => {
+                resetRef.current();
+                form.reset();
+              },
+              labels: { cancel: "Cancel", confirm: "Confirm" },
+            });
           }}
           resetRef={resetRef}
         >
           {({ onClick }) => (
             <Button
-            variant="default"
+              variant="default"
               leftSection={<PlusIcon />}
               onClick={async () => {
                 if (safe) {
@@ -305,6 +304,7 @@ function App() {
                     artwork={track.artwork}
                     title={track.title}
                     artist={track.artist}
+                    miw={0}
                     flex={1}
                     onClick={() => {
                       play(track);
@@ -364,7 +364,7 @@ function App() {
                               db.tracks.update(track.id, values);
 
                               if (currentTrack?.id === track.id) {
-                                setTrack({ ...track, ...values });
+                                setTrackData({ ...track, ...values });
                               }
 
                               modals.closeAll();
