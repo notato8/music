@@ -1,62 +1,88 @@
 import {
   ActionIcon,
+  Affix,
   Alert,
   Button,
+  Center,
+  EmptyState,
   FileButton,
   FileInput,
   Group,
+  Image,
   Loader,
   Menu,
+  Paper,
+  Slider,
   Stack,
+  Text,
   TextInput,
+  ThemeIcon,
+  Title,
+  type GroupProps,
 } from "@mantine/core";
-import "./App.css";
+import { isNotEmpty, useForm } from "@mantine/form";
+import { useLocalStorage } from "@mantine/hooks";
+import { modals } from "@mantine/modals";
 import {
   DotsThreeIcon,
+  ListPlusIcon,
+  MusicNotesIcon,
+  PauseIcon,
   PencilIcon,
+  PlayIcon,
   PlusIcon,
-  QueueIcon,
+  ShuffleIcon,
+  SkipBackIcon,
+  SkipForwardIcon,
   TrashIcon,
   WarningIcon,
 } from "@phosphor-icons/react";
-import { useEffect, useRef, useState } from "react";
-import { modals } from "@mantine/modals";
-import { useLocalStorage } from "@mantine/hooks";
-import { db } from "./db";
-import { isNotEmpty, useForm } from "@mantine/form";
 import { useLiveQuery } from "dexie-react-hooks";
+import { useEffect, useRef, useState } from "react";
+import { db, type Track } from "./db";
 
-function Song({ title, artist }: { title: string; artist: string }) {
+function Track({
+  artwork,
+  title,
+  artist,
+  ...props
+}: {
+  artwork: File | null;
+  title: string;
+  artist: string;
+} & GroupProps) {
   return (
-    <Group>
-      <Stack>
-        <span>{title}</span>
-        <span>{artist}</span>
+    <Group {...props}>
+      {artwork === null ? (
+        <ThemeIcon size={48} radius={0}>
+          <MusicNotesIcon />
+        </ThemeIcon>
+      ) : (
+        <Image src={URL.createObjectURL(artwork)} h="48px" w="48px" />
+      )}
+      <Stack flex={1} gap={0} miw={0}>
+        <Text truncate="end">{title}</Text>
+        <Text truncate="end" c="dimmed" size="sm">
+          {artist}
+        </Text>
       </Stack>
-      <Menu>
-        <Menu.Target>
-          <ActionIcon>
-            <DotsThreeIcon />
-          </ActionIcon>
-        </Menu.Target>
-        <Menu.Dropdown>
-          <Menu.Item leftSection={<QueueIcon />}>Add to queue</Menu.Item>
-          <Menu.Item leftSection={<PencilIcon />}>Edit</Menu.Item>
-          <Menu.Item color="red" leftSection={<TrashIcon />}>
-            Delete
-          </Menu.Item>
-        </Menu.Dropdown>
-      </Menu>
     </Group>
   );
 }
 
 function App() {
+  const audioRef = useRef<HTMLMediaElement>(null); // maybe do one ref.current check
   const [persisted, setPersisted] = useState<boolean>();
   const [warned, setWarned] = useLocalStorage<boolean>({ key: "warned" });
   const resetRef = useRef(() => undefined);
+  const [currentTrack, setCurrentTrack] = useState<Track | null>(null);
+  const [queue, setQueue] = useState<Track[]>([]);
+  const [dragging, setDragging] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0); //maybe shouldn't even exist unless the affix does
+  const [paused, setPaused] = useState(true);
 
-  const tracks = useLiveQuery(() => db.tracks.toArray())
+  const tracks = useLiveQuery(() => db.tracks.orderBy("title").toArray());
 
   const form = useForm<{
     artwork: File | null;
@@ -65,98 +91,403 @@ function App() {
   }>({
     mode: "uncontrolled",
     validate: {
-      title: isNotEmpty("This field is required."),
-      artist: isNotEmpty("This field is required.")
-    }
-  })
+      title: isNotEmpty(),
+      artist: isNotEmpty(),
+    },
+  });
 
   useEffect(() => {
     navigator.storage.persisted().then(setPersisted);
   }, []);
 
+  function pause() {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      setPaused(true);
+    }
+  }
+
+  function unpause() {
+    if (audioRef.current) {
+      audioRef.current.play();
+      setPaused(false);
+    }
+  }
+
+  function setTrack(track: Track | null) {
+    if (audioRef.current) {
+      navigator.mediaSession.metadata =
+        track === null
+          ? null
+          : new MediaMetadata({
+              title: track.title,
+              artist: track.artist,
+              artwork: track.artwork
+                ? [{ src: URL.createObjectURL(track.artwork) }]
+                : undefined,
+            });
+
+      audioRef.current.src = track === null ? "" : URL.createObjectURL(track.file);
+      setCurrentTrack(track);
+    }
+  }
+
+  function play(track: Track, queue: Track[] = []) {
+    if (audioRef.current) {
+      setTrack(track);
+      unpause();
+      setQueue(queue);
+    }
+  }
+
+  function skip() {
+    const [next, ...rest] = queue;
+
+    if (next) {
+      play(next, rest);
+    } else if (audioRef.current) {
+      pause();
+      audioRef.current.currentTime = 0;
+    }
+  }
+
   const safe = persisted || warned;
 
   return (
-    <>
-      {!safe && (
+    <Stack gap="md" p="md">
+      {!safe && !!tracks?.length && (
         <Alert
           variant="outline"
           color="yellow"
           icon={<WarningIcon />}
           title="Best-effort storage"
         >
-          Permission to use persistent storage is not granted. Added songs are
-          at risk of deletion.
+          Persistent storage isn't available, so songs are at risk of automatic
+          deletion.
         </Alert>
       )}
-      <FileButton
-        onChange={async (file) => {
-          if (file === null) {
-            modals.open({
-              children: "There is no payload.",
-            });
-          } else {
-            modals.openConfirmModal({
-              children: (
-                <>
-                  <FileInput label="Artwork" {...form.getInputProps("artwork")}/>
-                  <TextInput label="Title" withAsterisk {...form.getInputProps("title")} />
-                  <TextInput label="Artist" withAsterisk {...form.getInputProps("artist")} />
-                </>
-              ),
-              closeOnConfirm: false,
-              onConfirm: form.onSubmit((values) => {
-                db.tracks.add({ ...values, file });
-                modals.closeAll();
-              }),
-              onClose: () => {
-                resetRef.current();
-                form.reset();
-              },
-              labels: { cancel: "Cancel", confirm: "Confirm" }
-            });
+      <audio
+        ref={audioRef}
+        onEnded={skip}
+        onTimeUpdate={(event) => {
+          if (!dragging) {
+            setCurrentTime(event.currentTarget.currentTime);
           }
         }}
-        resetRef={resetRef}
-      >
-        {({ onClick }) => (
-          <ActionIcon
-            onClick={async () => {
-              if (safe) {
-                onClick();
-              } else {
-                setPersisted(await navigator.storage.persist());
+        onDurationChange={(event) => {
+          setDuration(event.currentTarget.duration);
+        }}
+      />
+      <Group justify="space-between">
+        <Title>Songs</Title>
+        <FileButton
+          accept=".ogg"
+          onChange={(file) => {
+            if (file === null) {
+              modals.open({
+                children: "There is no payload.",
+              });
+            } else {
+              form.setValues({
+                artwork: null,
+                title: file.name.replace(/\.[^\.]*$/, ""),
+                artist: "",
+              });
 
-                if (persisted) {
-                  modals.open({
-                    children:
-                      "Permission to use persistent storage was granted.",
-                    onClose: onClick,
-                  });
+              modals.openConfirmModal({
+                children: (
+                  <Stack gap="md">
+                    <FileInput
+                      clearable
+                      accept="image/*"
+                      label="Artwork"
+                      {...form.getInputProps("artwork")}
+                    />
+                    <TextInput
+                      label="Title"
+                      withAsterisk
+                      {...form.getInputProps("title")}
+                    />
+                    <TextInput
+                      label="Artist"
+                      withAsterisk
+                      {...form.getInputProps("artist")}
+                    />
+                  </Stack>
+                ),
+                closeOnConfirm: false,
+                onConfirm: form.onSubmit((values) => {
+                  db.tracks.add({ ...values, file });
+                  modals.closeAll();
+                }),
+                onClose: () => {
+                  resetRef.current();
+                  form.reset();
+                },
+                labels: { cancel: "Cancel", confirm: "Confirm" },
+              });
+            }
+          }}
+          resetRef={resetRef}
+        >
+          {({ onClick }) => (
+            <Button
+            variant="default"
+              leftSection={<PlusIcon />}
+              onClick={async () => {
+                if (safe) {
+                  onClick();
                 } else {
-                  modals.openConfirmModal({
-                    children:
-                      "Permission to use persistent storage was not granted. Added songs are at risk of deletion.",
-                    onConfirm: () => {
-                      onClick();
-                      setWarned(true);
-                    },
-                    labels: { cancel: "Cancel", confirm: "Confirm" },
-                  });
+                  const granted = await navigator.storage.persist();
+
+                  setPersisted(granted);
+
+                  if (granted) {
+                    modals.open({
+                      title: "Persistent storage",
+                      children: "Persistent storage is now available.",
+                      onClose: onClick,
+                    });
+                  } else {
+                    modals.openConfirmModal({
+                      title: "Best-effort storage",
+                      children:
+                        "Persistent storage isn't available, so songs are at risk of automatic deletion.",
+                      onConfirm: () => {
+                        onClick();
+                        setWarned(true);
+                      },
+                      labels: { cancel: "Cancel", confirm: "Confirm" },
+                    });
+                  }
+                }
+              }}
+            >
+              Add music
+            </Button>
+          )}
+        </FileButton>
+      </Group>
+      {tracks === undefined ? (
+        <Center>
+          <Loader />
+        </Center>
+      ) : tracks.length === 0 ? (
+        <EmptyState title="No music" description="Add music to get started." />
+      ) : (
+        <>
+          <Button
+            leftSection={<ShuffleIcon />}
+            onClick={() => {
+              if (tracks) {
+                const queue = [...tracks];
+
+                for (const i of queue.keys()) {
+                  const j = i + Math.floor(Math.random() * (queue.length - i));
+                  [queue[i], queue[j]] = [queue[j]!, queue[i]!];
+                }
+
+                const [next, ...rest] = queue;
+
+                if (next) {
+                  play(next, rest);
                 }
               }
             }}
           >
-            <PlusIcon />
-          </ActionIcon>
-        )}
-      </FileButton>
-      <Stack>
-        {tracks === undefined ? <Loader /> : tracks.map(track => {
-          return <Song title={track.title} artist={track.artist} />
-        })}
-      </Stack>
-    </>
+            Shuffle
+          </Button>
+          <Stack>
+            {tracks.map((track) => {
+              return (
+                <Group wrap="nowrap" align="stretch" key={track.id}>
+                  <Track
+                    artwork={track.artwork}
+                    title={track.title}
+                    artist={track.artist}
+                    flex={1}
+                    onClick={() => {
+                      play(track);
+                    }}
+                  />
+                  <Menu>
+                    <Menu.Target>
+                      <ActionIcon style={{ alignSelf: "center" }}>
+                        <DotsThreeIcon />
+                      </ActionIcon>
+                    </Menu.Target>
+                    <Menu.Dropdown>
+                      <Menu.Item
+                        leftSection={<ListPlusIcon />}
+                        onClick={() => {
+                          if (currentTrack === null) {
+                            setTrack(track);
+                          } else {
+                            setQueue([track, ...queue]);
+                          }
+                        }}
+                      >
+                        Play next
+                      </Menu.Item>
+                      <Menu.Item
+                        leftSection={<PencilIcon />}
+                        onClick={() => {
+                          form.setValues({
+                            artwork: track.artwork,
+                            title: track.title,
+                            artist: track.artist,
+                          });
+
+                          modals.openConfirmModal({
+                            children: (
+                              <Stack gap="md">
+                                <FileInput
+                                  clearable
+                                  accept="image/*"
+                                  label="Artwork"
+                                  {...form.getInputProps("artwork")}
+                                />
+                                <TextInput
+                                  label="Title"
+                                  withAsterisk
+                                  {...form.getInputProps("title")}
+                                />
+                                <TextInput
+                                  label="Artist"
+                                  withAsterisk
+                                  {...form.getInputProps("artist")}
+                                />
+                              </Stack>
+                            ),
+                            closeOnConfirm: false,
+                            onConfirm: form.onSubmit((values) => {
+                              db.tracks.update(track.id, values);
+
+                              if (currentTrack?.id === track.id) {
+                                setTrack({ ...track, ...values });
+                              }
+
+                              modals.closeAll();
+                            }),
+                            onClose: () => {
+                              resetRef.current();
+                              form.reset();
+                            },
+                            labels: { cancel: "Cancel", confirm: "Confirm" },
+                          });
+                        }}
+                      >
+                        Edit
+                      </Menu.Item>
+                      <Menu.Item
+                        leftSection={<TrashIcon />}
+                        color="red"
+                        onClick={() => {
+                          modals.openConfirmModal({
+                            title: "Delete song",
+                            children: (
+                              <Stack gap="md">
+                                <Paper withBorder p="md">
+                                  <Track
+                                    artwork={track.artwork}
+                                    title={track.title}
+                                    artist={track.artist}
+                                  />
+                                </Paper>
+                                Once a song is deleted, it can't be recovered.
+                              </Stack>
+                            ),
+                            labels: { cancel: "Cancel", confirm: "Delete" },
+                            confirmProps: {
+                              color: "red",
+                            },
+                            onConfirm: () => {
+                              db.tracks.delete(track.id);
+
+                              if (currentTrack?.id === track.id) {
+                                setTrack(null);
+                                skip();
+                              }
+
+                              setQueue(
+                                queue.filter(
+                                  (queueTrack) => queueTrack.id !== track.id,
+                                ),
+                              );
+                            },
+                          });
+                        }}
+                      >
+                        Delete
+                      </Menu.Item>
+                    </Menu.Dropdown>
+                  </Menu>
+                </Group>
+              );
+            })}
+          </Stack>
+        </>
+      )}
+      {currentTrack !== null && (
+        <Affix position={{ left: 0, right: 0, bottom: 0 }} p="md">
+          <Paper shadow="xs" withBorder p="md">
+            <Stack gap="md">
+              <Track
+                artwork={currentTrack.artwork}
+                title={currentTrack.title}
+                artist={currentTrack.artist}
+              />
+              <Slider
+                value={currentTime}
+                max={duration}
+                onChange={(value) => {
+                  setDragging(true);
+                  setCurrentTime(value);
+                }}
+                onChangeEnd={(value) => {
+                  if (audioRef.current) {
+                    audioRef.current.currentTime = value;
+                  }
+
+                  setDragging(false);
+                }}
+              />
+              <Center>
+                <ActionIcon.Group>
+                  <ActionIcon
+                    size="lg"
+                    onClick={() => {
+                      if (audioRef.current) {
+                        audioRef.current.currentTime = 0;
+                      }
+                    }}
+                  >
+                    <SkipBackIcon />
+                  </ActionIcon>
+                  <ActionIcon
+                    size="lg"
+                    onClick={() => {
+                      if (audioRef.current) {
+                        if (audioRef.current.paused) {
+                          unpause();
+                        } else {
+                          pause();
+                        }
+                      }
+                    }}
+                  >
+                    {paused ? <PlayIcon /> : <PauseIcon />}
+                  </ActionIcon>
+                  <ActionIcon size="lg" onClick={skip}>
+                    <SkipForwardIcon />
+                  </ActionIcon>
+                </ActionIcon.Group>
+              </Center>
+            </Stack>
+          </Paper>
+        </Affix>
+      )}
+    </Stack>
   );
 }
 

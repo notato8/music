@@ -13,7 +13,7 @@ const db = new Dexie("Music") as Dexie & {
 };
 
 db.version(1).stores({
-  tracks: '++id',
+  tracks: '++id, title',
 });
 
 export { db };
