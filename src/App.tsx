@@ -186,7 +186,7 @@ function App() {
       <Group justify="space-between">
         <Title>Songs</Title>
         <FileButton
-          accept=".ogg"
+          accept=".m4a"
           onChange={(file) => {
             form.setValues({
               artwork: null,
