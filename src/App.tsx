@@ -55,7 +55,7 @@ function Track({
     <Group {...props}>
       {artwork === null ? (
         <ThemeIcon size={48} radius={0} variant="default">
-        <MusicNoteIcon weight="fill" />
+          <MusicNoteIcon weight="fill" />
         </ThemeIcon>
       ) : (
         <Image src={URL.createObjectURL(artwork)} h="48px" w="48px" />
@@ -145,7 +145,7 @@ function App() {
     }
   }
 
-  function skip() {
+  function skipForward() {
     const [next, ...rest] = queue;
 
     if (next) {
@@ -155,6 +155,22 @@ function App() {
       audioRef.current.currentTime = 0;
     }
   }
+
+  function skipBack() {
+    if (audioRef.current) {
+      audioRef.current.currentTime = 0;
+
+      navigator.mediaSession.setPositionState({
+        duration: audioRef.current.duration,
+        position: audioRef.current.currentTime,
+      });
+    }
+  }
+
+  useEffect(() => {
+    navigator.mediaSession.setActionHandler("previoustrack", skipBack);
+    navigator.mediaSession.setActionHandler("nexttrack", skipForward);
+  });
 
   const safe = persisted || warned;
 
@@ -173,7 +189,7 @@ function App() {
       )}
       <audio
         ref={audioRef}
-        onEnded={skip}
+        onEnded={skipForward}
         onTimeUpdate={(event) => {
           if (!dragging) {
             setCurrentTime(event.currentTarget.currentTime);
@@ -186,7 +202,7 @@ function App() {
       <Group justify="space-between">
         <Title>Songs</Title>
         <FileButton
-          accept=".m4a"
+          accept={["flac", "m4a"].map((extension) => `.${extension}`).join(",")}
           onChange={(file) => {
             form.setValues({
               artwork: null,
@@ -409,7 +425,7 @@ function App() {
 
                               if (currentTrack?.id === track.id) {
                                 setTrack(null);
-                                skip();
+                                skipForward();
                               }
 
                               setQueue(
@@ -458,14 +474,7 @@ function App() {
               />
               <Center>
                 <ActionIcon.Group>
-                  <ActionIcon
-                    size="lg"
-                    onClick={() => {
-                      if (audioRef.current) {
-                        audioRef.current.currentTime = 0;
-                      }
-                    }}
-                  >
+                  <ActionIcon size="lg" onClick={skipBack}>
                     <SkipBackIcon weight="bold" />
                   </ActionIcon>
                   <ActionIcon
@@ -480,9 +489,13 @@ function App() {
                       }
                     }}
                   >
-                    {paused ? <PlayIcon weight="bold" /> : <PauseIcon weight="bold" />}
+                    {paused ? (
+                      <PlayIcon weight="bold" />
+                    ) : (
+                      <PauseIcon weight="bold" />
+                    )}
                   </ActionIcon>
-                  <ActionIcon size="lg" onClick={skip}>
+                  <ActionIcon size="lg" onClick={skipForward}>
                     <SkipForwardIcon weight="bold" />
                   </ActionIcon>
                 </ActionIcon.Group>
