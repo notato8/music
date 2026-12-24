@@ -26,7 +26,7 @@ import { modals } from "@mantine/modals";
 import {
   DotsThreeIcon,
   ListPlusIcon,
-  MusicNotesIcon,
+  MusicNoteIcon,
   PauseIcon,
   PencilIcon,
   PlayIcon,
@@ -54,8 +54,8 @@ function Track({
   return (
     <Group {...props}>
       {artwork === null ? (
-        <ThemeIcon size={48} radius={0}>
-          <MusicNotesIcon />
+        <ThemeIcon size={48} radius={0} variant="default">
+        <MusicNoteIcon weight="fill" />
         </ThemeIcon>
       ) : (
         <Image src={URL.createObjectURL(artwork)} h="48px" w="48px" />
@@ -232,7 +232,7 @@ function App() {
           {({ onClick }) => (
             <Button
               variant="default"
-              leftSection={<PlusIcon />}
+              leftSection={<PlusIcon weight="bold" />}
               onClick={async () => {
                 if (safe) {
                   onClick();
@@ -276,7 +276,7 @@ function App() {
       ) : (
         <>
           <Button
-            leftSection={<ShuffleIcon />}
+            leftSection={<ShuffleIcon weight="bold" />}
             onClick={() => {
               if (tracks) {
                 const queue = [...tracks];
@@ -312,8 +312,11 @@ function App() {
                   />
                   <Menu>
                     <Menu.Target>
-                      <ActionIcon style={{ alignSelf: "center" }}>
-                        <DotsThreeIcon />
+                      <ActionIcon
+                        variant="default"
+                        style={{ alignSelf: "center" }}
+                      >
+                        <DotsThreeIcon weight="bold" />
                       </ActionIcon>
                     </Menu.Target>
                     <Menu.Dropdown>
@@ -438,6 +441,7 @@ function App() {
                 artist={currentTrack.artist}
               />
               <Slider
+                label={null}
                 value={currentTime}
                 max={duration}
                 onChange={(value) => {
@@ -462,7 +466,7 @@ function App() {
                       }
                     }}
                   >
-                    <SkipBackIcon />
+                    <SkipBackIcon weight="bold" />
                   </ActionIcon>
                   <ActionIcon
                     size="lg"
@@ -476,10 +480,10 @@ function App() {
                       }
                     }}
                   >
-                    {paused ? <PlayIcon /> : <PauseIcon />}
+                    {paused ? <PlayIcon weight="bold" /> : <PauseIcon weight="bold" />}
                   </ActionIcon>
                   <ActionIcon size="lg" onClick={skip}>
-                    <SkipForwardIcon />
+                    <SkipForwardIcon weight="bold" />
                   </ActionIcon>
                 </ActionIcon.Group>
               </Center>
