@@ -8,17 +8,13 @@ import {
   FileButton,
   FileInput,
   Group,
-  Image,
   Loader,
   Menu,
   Paper,
   Slider,
   Stack,
-  Text,
   TextInput,
-  ThemeIcon,
   Title,
-  type GroupProps,
 } from "@mantine/core";
 import { isNotEmpty, useForm } from "@mantine/form";
 import { useLocalStorage } from "@mantine/hooks";
@@ -26,7 +22,6 @@ import { modals } from "@mantine/modals";
 import {
   DotsThreeIcon,
   ListPlusIcon,
-  MusicNoteIcon,
   PauseIcon,
   PencilIcon,
   PlayIcon,
@@ -39,36 +34,9 @@ import {
 } from "@phosphor-icons/react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useRef, useState } from "react";
-import { db, type Track } from "./db";
-
-function Track({
-  artwork,
-  title,
-  artist,
-  ...props
-}: {
-  artwork: File | null;
-  title: string;
-  artist: string;
-} & GroupProps) {
-  return (
-    <Group {...props}>
-      {artwork === null ? (
-        <ThemeIcon size={48} radius={0} variant="default">
-          <MusicNoteIcon weight="fill" />
-        </ThemeIcon>
-      ) : (
-        <Image src={URL.createObjectURL(artwork)} h="48px" w="48px" />
-      )}
-      <Stack flex={1} gap={0} miw={0}>
-        <Text truncate="end">{title}</Text>
-        <Text truncate="end" c="dimmed" size="sm">
-          {artist}
-        </Text>
-      </Stack>
-    </Group>
-  );
-}
+import db from "./db";
+import TrackInfo from "./TrackInfo";
+import type { Track } from "./Track";
 
 function App() {
   const audioRef = useRef<HTMLMediaElement>(null); // maybe do one ref.current check
@@ -175,7 +143,7 @@ function App() {
   const safe = persisted || warned;
 
   return (
-    <Stack gap="md" p="md">
+    <>
       {!safe && !!tracks?.length && (
         <Alert
           variant="outline"
@@ -316,7 +284,7 @@ function App() {
             {tracks.map((track) => {
               return (
                 <Group wrap="nowrap" align="stretch" key={track.id}>
-                  <Track
+                  <TrackInfo
                     artwork={track.artwork}
                     title={track.title}
                     artist={track.artist}
@@ -407,7 +375,7 @@ function App() {
                             children: (
                               <Stack gap="md">
                                 <Paper withBorder p="md">
-                                  <Track
+                                  <TrackInfo
                                     artwork={track.artwork}
                                     title={track.title}
                                     artist={track.artist}
@@ -448,10 +416,16 @@ function App() {
         </>
       )}
       {currentTrack !== null && (
-        <Affix position={{ left: 0, right: 0, bottom: 0 }} p="md">
+        <Affix
+          position={{ left: 0, right: 0, bottom: 0 }}
+          p="md"
+          ml="env(safe-area-inset-left)"
+          mr="env(safe-area-inset-right"
+          mb="env(safe-area-inset-bottom)"
+        >
           <Paper shadow="xs" withBorder p="md">
             <Stack gap="md">
-              <Track
+              <TrackInfo
                 artwork={currentTrack.artwork}
                 title={currentTrack.title}
                 artist={currentTrack.artist}
@@ -459,6 +433,7 @@ function App() {
               <Slider
                 label={null}
                 value={currentTime}
+                // radius="default"
                 max={duration}
                 onChange={(value) => {
                   setDragging(true);
@@ -504,7 +479,7 @@ function App() {
           </Paper>
         </Affix>
       )}
-    </Stack>
+    </>
   );
 }
 

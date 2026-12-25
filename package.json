@@ -1,10 +1,7 @@
 {
   "name": "music",
-  "private": true,
-  "version": "0.0.0",
   "type": "module",
   "dependencies": {
-    "@fontsource-variable/geist": "^5.3.1",
     "@mantine/core": "^9.9.1",
     "@mantine/form": "^9.9.1",
     "@mantine/hooks": "^9.9.1",
@@ -13,7 +10,8 @@
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "vite-plugin-pwa": "^2.0.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

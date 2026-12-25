@@ -1,35 +1,32 @@
-import { createTheme, MantineProvider, Modal } from "@mantine/core";
-import { StrictMode } from "react"
-import { createRoot } from "react-dom/client"
-import App from "./App.tsx"
-import "@mantine/core/styles.css";
 import "@fontsource-variable/geist";
+import { MantineProvider, Stack } from "@mantine/core";
+import "@mantine/core/styles.css";
 import { ModalsProvider } from "@mantine/modals";
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import App from "./App.tsx";
+import db from "./db.ts";
+import theme from "./theme.ts";
 
 navigator.serviceWorker.register("./sw.js");
 
-const theme = createTheme({
-  primaryColor: "dark",
-  defaultRadius: 0,
-  fontFamily: "Geist Variable",
-  headings: {
-    fontFamily: "Geist Variable"
-  },
-  components: {
-    Modal: Modal.extend({
-      defaultProps: {
-        transitionProps: { duration: 0 }
-      }
-    })
-  }
-})
+db.version(1).stores({
+  tracks: "++id, title",
+});
 
 createRoot(document.body).render(
   <StrictMode>
     <MantineProvider theme={theme}>
       <ModalsProvider>
-        <App />
+        <Stack
+          gap="md"
+          p="md"
+          ml="env(safe-area-inset-left)"
+          mr="env(safe-area-inset-right"
+        >
+          <App />
+        </Stack>
       </ModalsProvider>
     </MantineProvider>
   </StrictMode>,
-)
+);
