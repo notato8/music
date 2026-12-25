@@ -1,4 +1,3 @@
-import "@fontsource-variable/geist";
 import { MantineProvider, Stack } from "@mantine/core";
 import "@mantine/core/styles.css";
 import { ModalsProvider } from "@mantine/modals";
