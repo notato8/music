@@ -39,18 +39,21 @@ import TrackInfo from "./TrackInfo";
 import type { Track } from "./Track";
 
 function App() {
-  const audioRef = useRef<HTMLMediaElement>(null); // maybe do one ref.current check
+  const audioRef = useRef<HTMLMediaElement>(null);
   const [persisted, setPersisted] = useState<boolean>();
-  const [warned, setWarned] = useLocalStorage<boolean>({ key: "warned" });
   const resetRef = useRef(() => undefined);
-  const [currentTrack, setCurrentTrack] = useState<Track | null>(null);
+  const [currentTrack, setCurrentTrack] = useState<Track | null>(null); // should be changed to index so we have history instead of popping queue?
   const [queue, setQueue] = useState<Track[]>([]);
-  const [dragging, setDragging] = useState(false);
-  const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(0); //maybe shouldn't even exist unless the affix does
-  const [paused, setPaused] = useState(true);
-
+  const [dragging, setDragging] = useState(false); // undefined when slider isn't rendered?
+  const [currentTime, setCurrentTime] = useState(0); // undefined before audioRef / currentTrack?
+  const [duration, setDuration] = useState(0); // undefined before audioRef / currentTrack?
+  const [paused, setPaused] = useState(true); // undefined before audioRef / affix / currentTrack?
   const tracks = useLiveQuery(() => db.tracks.orderBy("title").toArray());
+
+  const [warned, setWarned] = useLocalStorage<boolean>({
+    key: "warned",
+    defaultValue: false,
+  });
 
   const form = useForm<{
     artwork: File | null;
@@ -141,20 +144,10 @@ function App() {
   });
 
   const safe = persisted || warned;
+  const waiting = persisted === undefined && !warned;
 
   return (
     <>
-      {!safe && !!tracks?.length && (
-        <Alert
-          variant="outline"
-          color="yellow"
-          icon={<WarningIcon />}
-          title="Best-effort storage"
-        >
-          Persistent storage isn't available, so songs are at risk of automatic
-          deletion.
-        </Alert>
-      )}
       <audio
         ref={audioRef}
         onEnded={skipForward}
@@ -174,7 +167,7 @@ function App() {
           onChange={(file) => {
             form.setValues({
               artwork: null,
-              title: file!.name.replace(/\.[^\.]*$/, ""),
+              title: file!.name.replace(/\.[^.]*$/, ""),
               artist: "",
             });
 
@@ -217,6 +210,7 @@ function App() {
             <Button
               variant="default"
               leftSection={<PlusIcon weight="bold" />}
+              disabled={waiting}
               onClick={async () => {
                 if (safe) {
                   onClick();
@@ -251,7 +245,7 @@ function App() {
           )}
         </FileButton>
       </Group>
-      {tracks === undefined ? (
+      {tracks === undefined || waiting ? (
         <Center>
           <Loader />
         </Center>
@@ -259,6 +253,17 @@ function App() {
         <EmptyState title="No music" description="Add music to get started." />
       ) : (
         <>
+          {!safe && (
+            <Alert
+              variant="outline"
+              color="yellow"
+              icon={<WarningIcon />}
+              title="Best-effort storage"
+            >
+              Persistent storage isn't available, so songs are at risk of
+              automatic deletion.
+            </Alert>
+          )}
           <Button
             leftSection={<ShuffleIcon weight="bold" />}
             onClick={() => {
@@ -285,9 +290,7 @@ function App() {
               return (
                 <Group wrap="nowrap" align="stretch" key={track.id}>
                   <TrackInfo
-                    artwork={track.artwork}
-                    title={track.title}
-                    artist={track.artist}
+                    track={track}
                     miw={0}
                     flex={1}
                     onClick={() => {
@@ -375,11 +378,7 @@ function App() {
                             children: (
                               <Stack gap="md">
                                 <Paper withBorder p="md">
-                                  <TrackInfo
-                                    artwork={track.artwork}
-                                    title={track.title}
-                                    artist={track.artist}
-                                  />
+                                  <TrackInfo track={track} />
                                 </Paper>
                                 Once a song is deleted, it can't be recovered.
                               </Stack>
@@ -425,15 +424,10 @@ function App() {
         >
           <Paper shadow="xs" withBorder p="md">
             <Stack gap="md">
-              <TrackInfo
-                artwork={currentTrack.artwork}
-                title={currentTrack.title}
-                artist={currentTrack.artist}
-              />
+              <TrackInfo track={currentTrack} />
               <Slider
                 label={null}
                 value={currentTime}
-                // radius="default"
                 max={duration}
                 onChange={(value) => {
                   setDragging(true);

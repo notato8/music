@@ -1,36 +1,29 @@
-import {
-  Group,
-  Image,
-  Stack,
-  Text,
-  ThemeIcon,
-  type GroupProps,
-} from "@mantine/core";
+import { Group, Stack, Text, ThemeIcon, type GroupProps } from "@mantine/core";
 import { MusicNoteIcon } from "@phosphor-icons/react";
+import ObjectImage from "./ObjectImage";
+import type { Track } from "./Track";
 
 function TrackInfo({
-  artwork,
-  title,
-  artist,
+  track,
+  size = 52,
   ...props
 }: {
-  artwork: File | null;
-  title: string;
-  artist: string;
+  track: Track;
+  size?: number;
 } & GroupProps) {
   return (
     <Group {...props}>
-      {artwork === null ? (
-        <ThemeIcon size={52} variant="default" radius={0}>
+      {track.artwork === null ? (
+        <ThemeIcon size={size} variant="default" radius={0}>
           <MusicNoteIcon weight="fill" />
         </ThemeIcon>
       ) : (
-        <Image src={URL.createObjectURL(artwork)} h="52px" w="52px" />
+        <ObjectImage obj={track.artwork} size={size} />
       )}
       <Stack flex={1} gap={0} miw={0}>
-        <Text truncate="end">{title}</Text>
+        <Text truncate="end">{track.title}</Text>
         <Text truncate="end" c="dimmed" size="sm">
-          {artist}
+          {track.artist}
         </Text>
       </Stack>
     </Group>
