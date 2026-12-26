@@ -35,19 +35,19 @@ import {
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useRef, useState } from "react";
 import db from "./db";
-import TrackInfo from "./TrackInfo";
 import type { Track } from "./Track";
+import TrackInfo from "./TrackInfo";
 
 function App() {
   const audioRef = useRef<HTMLMediaElement>(null);
   const [persisted, setPersisted] = useState<boolean>();
   const resetRef = useRef(() => undefined);
-  const [currentTrack, setCurrentTrack] = useState<Track | null>(null); // should be changed to index so we have history instead of popping queue?
+  const [currentTrack, setCurrentTrack] = useState<Track | null>(null);
   const [queue, setQueue] = useState<Track[]>([]);
-  const [dragging, setDragging] = useState(false); // undefined when slider isn't rendered?
-  const [currentTime, setCurrentTime] = useState(0); // undefined before audioRef / currentTrack?
-  const [duration, setDuration] = useState(0); // undefined before audioRef / currentTrack?
-  const [paused, setPaused] = useState(true); // undefined before audioRef / affix / currentTrack?
+  const [dragging, setDragging] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [paused, setPaused] = useState(true);
   const tracks = useLiveQuery(() => db.tracks.orderBy("title").toArray());
 
   const [warned, setWarned] = useLocalStorage<boolean>({
@@ -392,6 +392,7 @@ function App() {
 
                               if (currentTrack?.id === track.id) {
                                 setTrack(null);
+                                setDragging(false);
                                 skipForward();
                               }
 
